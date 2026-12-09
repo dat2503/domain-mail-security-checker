@@ -64,3 +64,16 @@ test('HTTP boundary returns JSON errors and search assets', async () => {
   for (const path of ['/', '/robots.txt', '/sitemap.xml', '/llms.txt']) assert.equal((await handler.fetch(new Request('https://local.test' + path))).status, 200);
   assert.equal((await handler.fetch(new Request('https://local.test/nope'))).status, 404);
 });
+
+test('canonical and discovery URLs use the Valoire custom domain', async () => {
+  const base = 'https://tools.valoire.studio';
+  const home = await (await handler.fetch(new Request('https://local.test/'))).text();
+  assert.match(home, /<link rel="canonical" href="https:\/\/tools\.valoire\.studio\/">/);
+  assert.match(home, /<meta property="og:url" content="https:\/\/tools\.valoire\.studio\/">/);
+  assert.match(home, /href="https:\/\/api\.valoire\.studio"/);
+  for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt']) {
+    const body = await (await handler.fetch(new Request('https://local.test' + path))).text();
+    assert.ok(body.includes(base), path);
+    assert.ok(!body.includes('humbledev.tech'), path);
+  }
+});

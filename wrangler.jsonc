@@ -3,5 +3,8 @@
   "account_id": "87ea077a840e9c4f6c4b5c44a3569688",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "tools.valoire.studio", "custom_domain": true }
+  ]
 }

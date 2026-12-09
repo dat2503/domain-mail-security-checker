@@ -2,7 +2,7 @@
 
 A free, focused SPF, DMARC, and MX checker for public domains. It runs as a Cloudflare Worker with no package dependencies or paid DNS service.
 
-Live site: https://domain-mail-security-checker.g63-perseus1.workers.dev
+Live site: https://tools.valoire.studio (fallback: https://domain-mail-security-checker.g63-perseus1.workers.dev)
 
 ## How it works
 
@@ -27,4 +27,4 @@ No `npm install` is required. If you add dependencies, use `npm install --ignore
 wrangler deploy
 ```
 
-`wrangler.jsonc` selects the authorized Cloudflare account and the Workers.dev hostname. No tokens or secrets belong in this repository.
+`wrangler.jsonc` selects the authorized Cloudflare account, the `tools.valoire.studio` custom domain, and the Workers.dev fallback. No tokens or secrets belong in this repository.
