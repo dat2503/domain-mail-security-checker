@@ -1,0 +1,7 @@
+{
+  "name": "domain-mail-security-checker",
+  "account_id": "87ea077a840e9c4f6c4b5c44a3569688",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true
+}

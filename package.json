@@ -1,0 +1,9 @@
+{
+  "name": "domain-mail-security-checker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  }
+}
