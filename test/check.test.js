@@ -71,6 +71,8 @@ test('canonical and discovery URLs use the Valoire custom domain', async () => {
   assert.match(home, /<link rel="canonical" href="https:\/\/tools\.valoire\.studio\/">/);
   assert.match(home, /<meta property="og:url" content="https:\/\/tools\.valoire\.studio\/">/);
   assert.match(home, /href="https:\/\/api\.valoire\.studio"/);
+  assert.match(home, /href="https:\/\/dmarc-record-generator\.pages\.dev\/"/);
+  assert.match(home, /If you need to publish your first DMARC record or revise a policy/);
   for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt']) {
     const body = await (await handler.fetch(new Request('https://local.test' + path))).text();
     assert.ok(body.includes(base), path);
