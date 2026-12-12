@@ -1,3 +1,6 @@
+import { fetchPublicHtml, auditHtml, htmlToMarkdown, githubHealth } from './utilities.js';
+import { nav, toolPage, sitemap, llms } from './pages.js';
+
 const BASE = 'https://tools.valoire.studio';
 const DOH = 'https://cloudflare-dns.com/dns-query';
 const TYPES = { MX: 15, TXT: 16 };
@@ -86,6 +89,21 @@ const css = `:root{color-scheme:light;--ink:#14243a;--muted:#53647a;--line:#d6e1
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free SPF, DMARC & MX Checker | Domain Mail Security</title><meta name="description" content="Check a domain’s public SPF, DMARC, and MX DNS records for free. See clear findings, safe next steps, and the limits of a DNS configuration check."><link rel="canonical" href="${BASE}/"><meta property="og:type" content="website"><meta property="og:title" content="Free SPF, DMARC & MX Checker"><meta property="og:description" content="Read public mail DNS records and get practical next steps."><meta property="og:url" content="${BASE}/"><meta name="twitter:card" content="summary"><style>${css}</style><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Domain Mail Security Checker', url: BASE, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Free public DNS configuration checker for SPF, DMARC, and MX records.' })}</script></head><body><header><div class="shell"><a href="/">Mail DNS Check</a><span class="tag">Free public DNS utility</span></div></header><main class="shell"><div class="hero"><div class="tag" style="color:#0b7985">Email domain basics, made clear</div><h1>Know what your mail DNS says.</h1><p class="lead">Check SPF, DMARC, and MX records for any public domain. Get the exact records, a plain language reading, and a practical next step.</p></div><form class="checker" id="form"><label for="domain">Domain name</label><div class="field"><input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com" maxlength="253" required><button id="submit" type="submit">Check domain</button></div><p class="small">Enter a domain, not an email address or URL. International domains: use punycode. Public DNS only.</p></form><div class="notice"><strong>What this check can tell you:</strong> which records are published right now. A DNS configuration check does not prove delivery or actual spoofing, and it does not audit DKIM or every SPF rule.</div><section class="result" id="result" aria-live="polite" hidden></section><section class="section"><h2>What the records mean</h2><div class="grid"><article class="card"><div class="eyebrow">SPF</div><h3>Who may send</h3><p>SPF lists permitted sending hosts. One TXT policy belongs at the domain. A permissive or duplicated policy can undermine the intended protection.</p></article><article class="card"><div class="eyebrow">DMARC</div><h3>How failures are handled</h3><p>DMARC asks receivers what to do when aligned authentication fails. A p=none policy gathers information; quarantine and reject request stronger action.</p><p>If you need to publish your first DMARC record or revise a policy after reviewing reports, use the <a href="https://dmarc-record-generator.pages.dev/" rel="noopener noreferrer">free DMARC record generator</a> to draft a TXT value, then check it with your mail provider before publishing.</p></article><article class="card"><div class="eyebrow">MX</div><h3>Where mail arrives</h3><p>MX records point incoming messages to mail hosts. A null MX explicitly says the domain does not receive mail.</p></article></div></section><section class="section"><h2>After you check</h2><div class="steps"><article class="card"><h3>1. Inventory senders</h3><p>List the services that send legitimate mail for this domain before changing SPF or DMARC.</p></article><article class="card"><h3>2. Change DNS carefully</h3><p>Use values from your mail providers. Keep one SPF policy and one DMARC policy. Allow time for DNS caches to expire.</p></article><article class="card"><h3>3. Verify real mail</h3><p>Send test messages, inspect authentication results and DMARC reports, and watch for legitimate mail failures.</p></article></div></section><section class="section"><h2>More tools and support</h2><p>For a separate look at agent payment infrastructure, see <a href="https://api.valoire.studio" rel="noopener noreferrer">Agent Intel x402</a>.</p><p><strong>Sponsor / affiliate space:</strong> Available for a future clearly labeled placement. No product is endorsed here.</p></section></main><footer><div class="shell"><span>Free public DNS check · No account required</span><span>Results are informational; verify changes with your mail provider.</span></div></footer><script type="module">const f=document.querySelector('#form'),o=document.querySelector('#result'),b=document.querySelector('#submit');function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x}f.addEventListener('submit',async e=>{e.preventDefault();o.hidden=false;o.replaceChildren(el('p','','Checking public DNS…'));b.disabled=true;try{const u=new URL('/api/check',location.href);u.searchParams.set('domain',f.domain.value);const r=await fetch(u);const data=await r.json();if(!r.ok)throw Error(data.error||'Check failed');const title=el('h2','',data.domain+' mail DNS');const stamp=el('p','small','Checked '+new Date(data.checkedAt).toLocaleString());const grid=el('div','grid');for(const [key,label] of [['spf','SPF'],['dmarc','DMARC'],['mx','MX']]){const v=data[key],card=el('article','card'),badge=el('span','state '+v.state,v.state),h=el('h3','',label+': '+v.title);card.append(badge,h,el('p','',v.detail));for(const record of v.records||[])card.append(el('code','',record));card.append(el('strong','','Next step'),el('p','',v.next));grid.append(card)}o.replaceChildren(title,stamp,grid,el('p','small',data.limit));}catch(err){o.replaceChildren(el('p','',err.message))}finally{b.disabled=false}});</script></body></html>`;
 
 function response(body, type, status = 200, extra = {}) { return new Response(body, { status, headers: { 'content-type': type, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', ...extra } }); }
+function json(body, status = 200) { return response(JSON.stringify(body), 'application/json; charset=utf-8', status, { 'cache-control': 'no-store' }); }
+const recent = new Map();
+function overLimit(request) {
+  const ip = request.headers.get('cf-connecting-ip');
+  if (!ip) return false;
+  const now = Date.now();
+  if (recent.size >= 5000) {
+    for (const [key, entry] of recent) if (entry.until < now) recent.delete(key);
+    if (recent.size >= 5000 && !recent.has(ip)) return true;
+  }
+  const entry = recent.get(ip);
+  if (!entry || entry.until < now) { recent.set(ip, { count: 1, until: now + 60_000 }); return false; }
+  entry.count++;
+  return entry.count > 20;
+}
 export default { async fetch(request) {
   const url = new URL(request.url);
   if (request.method !== 'GET') return response(JSON.stringify({ error: 'Method not allowed' }), 'application/json; charset=utf-8', 405, { allow: 'GET' });
@@ -93,9 +111,19 @@ export default { async fetch(request) {
     try { const result = await checkDomain(url.searchParams.get('domain')); return response(JSON.stringify(result), 'application/json; charset=utf-8', 200, { 'cache-control': 'no-store' }); }
     catch (error) { return response(JSON.stringify({ error: error.message }), 'application/json; charset=utf-8', 400, { 'cache-control': 'no-store' }); }
   }
+  if (['/api/site-audit', '/api/markdown', '/api/github-health'].includes(url.pathname)) {
+    try {
+      if (overLimit(request)) return json({ error: 'Too many checks from this address. Try again in a minute.' }, 429);
+      if (url.pathname === '/api/github-health') return json(await githubHealth(url.searchParams.get('repo')));
+      const page = await fetchPublicHtml(url.searchParams.get('url'));
+      return json(url.pathname === '/api/site-audit' ? auditHtml(page) : htmlToMarkdown(page));
+    } catch (error) { return json({ error: error.message }, 400); }
+  }
   if (url.pathname === '/robots.txt') return response('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+BASE+'/sitemap.xml\n', 'text/plain; charset=utf-8');
-  if (url.pathname === '/sitemap.xml') return response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+BASE+'/</loc></url></urlset>', 'application/xml; charset=utf-8');
-  if (url.pathname === '/llms.txt') return response('# Domain Mail Security Checker\n\nFree tool to read public SPF, DMARC, and MX DNS records.\n\nHome: '+BASE+'/\nAPI: GET '+BASE+'/api/check?domain=example.com\n\nLimits: DNS configuration does not prove mail delivery or actual spoofing. Check DKIM, real message headers, and DMARC reports separately.\n', 'text/plain; charset=utf-8');
-  if (url.pathname === '/') return response(html, 'text/html; charset=utf-8');
+  if (url.pathname === '/sitemap.xml') return response(sitemap, 'application/xml; charset=utf-8');
+  if (url.pathname === '/llms.txt') return response(llms, 'text/plain; charset=utf-8');
+  if (url.pathname === '/') return response(html.replace('<span class="tag">Free public DNS utility</span>', nav).replace('<style>', '<style>header nav{display:flex;gap:12px;flex-wrap:wrap}header nav a{font-size:14px;font-weight:500}header .shell{flex-wrap:wrap}</style><style>'), 'text/html; charset=utf-8');
+  const kind = { '/website-security-audit': 'audit', '/url-to-markdown': 'markdown', '/github-repo-health': 'github' }[url.pathname];
+  if (kind) return response(toolPage(kind), 'text/html; charset=utf-8');
   return response('Not found', 'text/plain; charset=utf-8', 404);
 } };
