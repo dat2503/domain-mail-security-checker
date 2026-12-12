@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import handler from '../src/index.js';
 import { publicUrl, fetchPublicHtml, auditHtml, htmlToMarkdown, normalizeRepo, githubHealth } from '../src/utilities.js';
 
@@ -19,18 +20,39 @@ function fixture({ address = '93.184.215.14', redirect, type = 'text/html', body
 
 test('URL boundary rejects local, IP, credentials, custom port and non-HTTP inputs', () => {
   assert.equal(publicUrl(' https://EXAMPLE.com/path#part ').href, 'https://example.com/path');
-  for (const bad of ['localhost', 'http://localhost/', 'http://127.0.0.1/', 'http://[::1]/', 'http://0x7f000001/', 'https://user:pass@example.com/', 'https://example.com:8080/', 'file:///etc/passwd', 'https://foo.internal/', 'https://foo.onion/']) assert.throws(() => publicUrl(bad), bad);
+  for (const bad of ['localhost', 'http://localhost/', 'http://127.0.0.1/', 'http://[::1]/', 'http://0x7f000001/', 'https://user:pass@example.com/', 'https://example.com:8080/', 'file:///etc/passwd', 'https://foo.internal/', 'https://foo.onion/', 'https://valoire.studio/', 'https://tools.valoire.studio/', 'https://x.valoire.studio/']) assert.throws(() => publicUrl(bad), bad);
 });
 
 test('public HTML fetch validates DNS, redirects, response type and streaming cap', async () => {
   const page = await fetchPublicHtml('https://example.com/', fixture());
   assert.equal(page.status, 200);
-  for (const address of ['127.0.0.1', '10.0.0.3', '169.254.169.254', '192.168.1.2', '203.0.113.1', '2001:db8::1']) await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ address })), /public IP/, address);
+  for (const address of ['127.0.0.1', '10.0.0.3', '169.254.169.254', '192.0.0.9', '192.88.99.1', '192.168.1.2', '203.0.113.1', '2001:db8::1', '2002:c0a8:101::', '3fff::1']) await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ address })), /public IP/, address);
+  await assert.rejects(fetchPublicHtml('https://example.com/', async (target, options) => { const url = new URL(target); if (url.hostname === 'cloudflare-dns.com' && url.searchParams.get('type') === 'AAAA') throw Error('DNS unavailable'); return fixture()(target, options); }), /DNS unavailable/);
+  await assert.rejects(fetchPublicHtml('https://example.com/', async (target, options) => { const url = new URL(target); if (url.hostname === 'cloudflare-dns.com') return new Response(JSON.stringify({ Status: 0, Answer: url.searchParams.get('type') === 'A' ? [{ type: 1, data: '93.184.215.14' }] : [{ type: 28, data: 'fc00::1' }] })); return fixture()(target, options); }), /public IP/);
   await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ redirect: 'http://127.0.0.1/metadata' })), /public domain/);
   await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ redirect: 'https://other.internal/' })), /public domain/);
+  await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ redirect: 'https://tools.valoire.studio/' })), /own zone/);
   await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ redirect: 'https://example.com/' })), /Redirect loop/);
   await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ type: 'image/png' })), /Only HTML/);
   await assert.rejects(fetchPublicHtml('https://example.com/', fixture({ body: 'x'.repeat(256 * 1024 + 1) })), /too large/);
+});
+
+test('each redirect hop revalidates DNS and never follows automatically', async () => {
+  const fetched = [];
+  const fetcher = async (target, options) => {
+    const url = new URL(target);
+    if (url.hostname === 'cloudflare-dns.com') return new Response(JSON.stringify({ Status: 0, Answer: url.searchParams.get('type') === 'A' ? [{ type: 1, data: url.searchParams.get('name') === 'second.example.com' ? '10.0.0.4' : '93.184.215.14' }] : [] }));
+    fetched.push(url.hostname);
+    assert.equal(options.redirect, 'manual');
+    return new Response(null, { status: 302, headers: { location: 'https://second.example.com/' } });
+  };
+  await assert.rejects(fetchPublicHtml('https://first.example.com/', fetcher), /public IP/);
+  assert.deepEqual(fetched, ['first.example.com']);
+});
+
+test('production config enables Cloudflare public-front-door fetch routing', () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(config, /"global_fetch_strictly_public"/);
 });
 
 test('audit and Markdown extract factual data and strip active HTML', async () => {

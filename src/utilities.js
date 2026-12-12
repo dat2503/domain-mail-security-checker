@@ -8,7 +8,7 @@ export function publicUrl(input) {
   try { url = new URL(input.trim()); } catch { throw new Error('Enter a complete public URL, including https://.'); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port && !['80', '443'].includes(url.port)) throw new Error('Only public HTTP(S) URLs on standard ports are supported.');
   const host = url.hostname.toLowerCase().replace(/\.$/, '');
-  if (!host.includes('.') || host.includes(':') || /^\d+(?:\.\d+)*$/.test(host) || /(^|\.)(localhost|local|internal|test|invalid|example)$/.test(host) || host.endsWith('.onion') || host.length > 253 || !/^[a-z0-9.-]+$/.test(host)) throw new Error('Use a public domain name, not an IP address or internal host.');
+  if (!host.includes('.') || host.includes(':') || /^\d+(?:\.\d+)*$/.test(host) || /(^|\.)(localhost|local|internal|test|invalid|example)$/.test(host) || host.endsWith('.onion') || host === 'valoire.studio' || host.endsWith('.valoire.studio') || host.length > 253 || !/^[a-z0-9.-]+$/.test(host)) throw new Error('Use a public domain name outside this site’s own zone, not an IP address or internal host.');
   if (host.split('.').some(x => !x || x.length > 63 || x.startsWith('-') || x.endsWith('-'))) throw new Error('Invalid domain name.');
   url.hash = '';
   return url;
@@ -17,11 +17,13 @@ export function publicUrl(input) {
 function privateAddress(ip) {
   if (ip.includes(':')) {
     const value = ip.toLowerCase();
-    return !/^[23][0-9a-f]{0,3}:/.test(value) || value.startsWith('2001:db8:') || value.startsWith('2001:10:') || value.startsWith('2001:2:');
+    const first = parseInt(value.split(':')[0], 16);
+    const second = parseInt(value.split(':')[1] || '0', 16);
+    return !Number.isInteger(first) || first < 0x2000 || first > 0x3fff || first === 0x2001 && (second < 0x0200 || second === 0x0db8) || first === 0x2002 || first === 0x3fff;
   }
   const n = ip.split('.').map(Number);
   if (n.length !== 4 || n.some(x => !Number.isInteger(x) || x < 0 || x > 255)) return true;
-  return n[0] === 0 || n[0] === 10 || n[0] === 127 || n[0] >= 224 || n[0] === 169 && n[1] === 254 || n[0] === 172 && n[1] >= 16 && n[1] <= 31 || n[0] === 192 && (n[1] === 168 || n[1] === 0 && n[2] === 0) || n[0] === 100 && n[1] >= 64 && n[1] <= 127 || n[0] === 198 && (n[1] === 18 || n[1] === 19) || n[0] === 192 && n[1] === 0 && n[2] === 2 || n[0] === 198 && n[1] === 51 && n[2] === 100 || n[0] === 203 && n[1] === 0 && n[2] === 113;
+  return n[0] === 0 || n[0] === 10 || n[0] === 127 || n[0] >= 224 || n[0] === 169 && n[1] === 254 || n[0] === 172 && n[1] >= 16 && n[1] <= 31 || n[0] === 192 && (n[1] === 168 || n[1] === 0 || n[1] === 88 && n[2] === 99) || n[0] === 100 && n[1] >= 64 && n[1] <= 127 || n[0] === 198 && (n[1] === 18 || n[1] === 19 || n[1] === 51 && n[2] === 100) || n[0] === 203 && n[1] === 0 && n[2] === 113;
 }
 
 async function readLimited(response, limit) {
@@ -59,7 +61,8 @@ async function dnsRecords(host, type, fetcher) {
 }
 
 async function assertPublicDns(host, fetcher) {
-  const answers = (await Promise.all(['A', 'AAAA'].map(type => dnsRecords(host, type, fetcher).catch(() => [])))).flat();
+  // Neither family may fail silently: a failed AAAA lookup could hide an unsafe address.
+  const answers = (await Promise.all(['A', 'AAAA'].map(type => dnsRecords(host, type, fetcher)))).flat();
   const addresses = answers.filter(x => x.type === 1 || x.type === 28).map(x => x.data);
   if (!addresses.length || addresses.some(privateAddress)) throw new Error('The target must resolve only to public IP addresses.');
   // A CNAME may point at a private service even if a resolver also supplied a public address.
