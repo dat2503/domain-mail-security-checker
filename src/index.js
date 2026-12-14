@@ -1,5 +1,7 @@
-import { fetchPublicHtml, auditHtml, htmlToMarkdown, githubHealth } from './utilities.js';
-import { nav, toolPage, sitemap, llms } from './pages.js';
+import { calculatorPage } from './calculators.js';
+import { discoverTools, DiscoveryError } from './discovery.js';
+import { readLimited, fetchPublicHtml, auditHtml, htmlToMarkdown, githubHealth } from './utilities.js';
+import { calculators, nav, toolPage, sitemap, llms } from './pages.js';
 
 const BASE = 'https://tools.valoire.studio';
 const DOH = 'https://cloudflare-dns.com/dns-query';
@@ -106,6 +108,16 @@ function overLimit(request) {
 }
 export default { async fetch(request) {
   const url = new URL(request.url);
+  if (url.pathname === '/api/mcp-tools') {
+    if (request.method !== 'POST' || request.headers.get('origin') !== url.origin || request.headers.get('content-type') !== 'application/json') return json({ error: 'Use the calculator to import a public URL.' }, 403);
+    if (overLimit(request)) return json({ error: 'Try again in a minute or paste JSON.' }, 429);
+    try {
+      const { endpoint } = JSON.parse(await readLimited(request, 4096));
+      return json(await discoverTools(endpoint));
+    } catch (error) {
+      return json({ error: error instanceof DiscoveryError ? error.message : 'Cannot import that endpoint. Paste JSON instead.' }, 400);
+    }
+  }
   if (request.method !== 'GET') return response(JSON.stringify({ error: 'Method not allowed' }), 'application/json; charset=utf-8', 405, { allow: 'GET' });
   if (url.pathname === '/api/check') {
     try { const result = await checkDomain(url.searchParams.get('domain')); return response(JSON.stringify(result), 'application/json; charset=utf-8', 200, { 'cache-control': 'no-store' }); }
@@ -123,6 +135,11 @@ export default { async fetch(request) {
   if (url.pathname === '/sitemap.xml') return response(sitemap, 'application/xml; charset=utf-8');
   if (url.pathname === '/llms.txt') return response(llms, 'text/plain; charset=utf-8');
   if (url.pathname === '/') return response(html.replace('<span class="tag">Free public DNS utility</span>', nav).replace('<style>', '<style>header nav{display:flex;gap:12px;flex-wrap:wrap}header nav a{font-size:14px;font-weight:500}header .shell{flex-wrap:wrap}</style><style>'), 'text/html; charset=utf-8');
+  for (const [key, path] of Object.entries(calculators)) {
+    if (url.pathname === path) return response(calculatorPage(key), 'text/html; charset=utf-8', 200, {
+      'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    });
+  }
   const kind = { '/website-security-audit': 'audit', '/url-to-markdown': 'markdown', '/github-repo-health': 'github' }[url.pathname];
   if (kind) return response(toolPage(kind), 'text/html; charset=utf-8');
   return response('Not found', 'text/plain; charset=utf-8', 404);

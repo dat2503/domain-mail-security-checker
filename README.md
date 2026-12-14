@@ -1,6 +1,6 @@
 # Valoire Tools
 
-Four free public information tools in one Cloudflare Worker, with no package dependencies or paid upstream service. The original SPF, DMARC, and MX checker remains at `/` and `/api/check`.
+Six free tools in one Cloudflare Worker, with no package dependencies or paid upstream service. The original SPF, DMARC, and MX checker remains at `/` and `/api/check`.
 
 Live site: https://tools.valoire.studio (fallback: https://domain-mail-security-checker.g63-perseus1.workers.dev)
 
@@ -26,9 +26,14 @@ The Worker enables Cloudflare's [`global_fetch_strictly_public` flag](https://de
 
 Fetched text is placed into the UI with `textContent`; source HTML and GitHub descriptions are never injected as HTML. Results are not stored. Static pages list the matching paid x402 API and MCP configuration. The paid endpoints return HTTP 402 with a Base USDC payment challenge when called without payment; a plain `curl` request does not complete payment.
 
+## Calculators
+
+- `/mcp-token-calculator` analyzes pasted tools locally. It estimates tokens as compact UTF-8 array bytes divided by four, rounded up. Measured counts override the cost basis. The optional same-origin JSON POST to `/api/mcp-tools` sends only a public endpoint URL. The Worker checks public DNS and accepts HTTPS paths ending in /mcp with no query or fragment. It initializes, sends the initialized notification and requests the first tools page. Only JSON responses for MCP 2025-06-18 and 2025-03-26 are supported. No credentials, redirects, streaming or tool calls. The DNS and rate-limit caveats above apply.
+- `/make-vs-n8n-calculator` compares annual-billing Make plans with monthly self-hosting costs. Prices, source links and assumptions are in `src/calculators.js`. Refresh the verification date and math fixtures together when pricing changes.
+
 ## Local development
 
-Requires Node.js 22+ and an authenticated Wrangler installation.
+Use Node.js 22+ for tests. Wrangler authentication is required for deployment.
 
 ```sh
 npm test

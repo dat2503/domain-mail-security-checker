@@ -26,7 +26,7 @@ function privateAddress(ip) {
   return n[0] === 0 || n[0] === 10 || n[0] === 127 || n[0] >= 224 || n[0] === 169 && n[1] === 254 || n[0] === 172 && n[1] >= 16 && n[1] <= 31 || n[0] === 192 && (n[1] === 168 || n[1] === 0 || n[1] === 88 && n[2] === 99) || n[0] === 100 && n[1] >= 64 && n[1] <= 127 || n[0] === 198 && (n[1] === 18 || n[1] === 19 || n[1] === 51 && n[2] === 100) || n[0] === 203 && n[1] === 0 && n[2] === 113;
 }
 
-async function readLimited(response, limit) {
+export async function readLimited(response, limit) {
   const stated = Number(response.headers.get('content-length'));
   if (stated > limit) throw new Error('The response is too large for this free check.');
   if (!response.body) return '';
@@ -60,7 +60,7 @@ async function dnsRecords(host, type, fetcher) {
   return data.Answer;
 }
 
-async function assertPublicDns(host, fetcher) {
+export async function assertPublicDns(host, fetcher) {
   // Neither family may fail silently: a failed AAAA lookup could hide an unsafe address.
   const answers = (await Promise.all(['A', 'AAAA'].map(type => dnsRecords(host, type, fetcher)))).flat();
   const addresses = answers.filter(x => x.type === 1 || x.type === 28).map(x => x.data);
