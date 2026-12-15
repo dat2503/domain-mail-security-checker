@@ -1,22 +1,25 @@
 # Valoire Tools
 
-Six free tools in one Cloudflare Worker, with no package dependencies or paid upstream service. The original SPF, DMARC, and MX checker remains at `/` and `/api/check`.
+Four free tools are live on one Cloudflare Worker with no package dependencies or paid upstream service. Two [calculators](#calculators-awaiting-deployment) are implemented and awaiting deployment.
 
-Live site: https://tools.valoire.studio (fallback: https://domain-mail-security-checker.g63-perseus1.workers.dev)
+## Live tools
 
-## How it works
+| Page | Free API | Scope |
+| --- | --- | --- |
+| [Domain mail security checker](https://tools.valoire.studio/) | `/api/check?domain=example.com` | Check SPF, DMARC and MX records for a domain. |
+| [Website security audit](https://tools.valoire.studio/website-security-audit) | `/api/site-audit?url=...` | HTTP security header presence and one HTML page's title, description, canonical, robots, Open Graph and JSON-LD presence. No score or crawl. |
+| [URL to Markdown](https://tools.valoire.studio/url-to-markdown) | `/api/markdown?url=...` | Best-effort conversion of one HTML page's main content to Markdown. No JavaScript rendering. |
+| [GitHub repository health](https://tools.valoire.studio/github-repo-health) | `/api/github-health?repo=owner/repo` | One unauthenticated GitHub API response with repository status, timestamps, license and counts. Subject to GitHub's rate limits. |
+
+[Workers.dev fallback](https://domain-mail-security-checker.g63-perseus1.workers.dev/)
+
+## Domain mail security checker
 
 The Worker queries Cloudflare's public DNS over HTTPS endpoint for the domain's TXT and MX records and for TXT at `_dmarc.<domain>`. The lookup URL is fixed; submitted text is validated as an ASCII domain and used only as a DNS question. The API is `GET /api/check?domain=example.com` and returns each finding, the published records, and a suggested next step. DNS failures are shown separately from absent records. Results are not stored.
 
 The check identifies duplicate SPF or DMARC records, common SPF `all` modes, DMARC policy level, and null MX conflicts. It does **not** fully parse SPF, count SPF DNS lookups, check DKIM, discover inherited organizational DMARC policy, test delivery, or prove actual spoofing. DNS changes should be verified with real message headers and DMARC reports.
 
-## New utilities
-
-| Page | Free API | Scope |
-| --- | --- | --- |
-| `/website-security-audit` | `/api/site-audit?url=...` | HTTP security header presence and one HTML page's title, description, canonical, robots, Open Graph and JSON-LD presence. No score or crawl. |
-| `/url-to-markdown` | `/api/markdown?url=...` | Best-effort conversion of one HTML page's main content to Markdown. No JavaScript rendering. |
-| `/github-repo-health` | `/api/github-health?repo=owner/repo` | One unauthenticated GitHub API response with repository status, timestamps, license and counts. Subject to GitHub's rate limits. |
+## Website, Markdown and GitHub tools
 
 The GitHub page makes its interactive request directly from the visitor's browser to `https://api.github.com/repos/{owner}/{repo}`. GitHub currently allows this public cross-origin read (`Access-Control-Allow-Origin: *`), so visitors use their own network's unauthenticated quota instead of the Worker's shared egress quota. If the browser request fails at the network/CORS layer, the page tries the same-origin Worker API; if that backup is also rate-limited, it shows the error. A GitHub 403/429 rate-limit response is shown directly and is not retried through the shared server. The browser sends no site token and all returned fields render as text. CORS support, unauthenticated quota and access policy are controlled by GitHub and may change.
 
@@ -26,7 +29,9 @@ The Worker enables Cloudflare's [`global_fetch_strictly_public` flag](https://de
 
 Fetched text is placed into the UI with `textContent`; source HTML and GitHub descriptions are never injected as HTML. Results are not stored. Static pages list the matching paid x402 API and MCP configuration. The paid endpoints return HTTP 402 with a Base USDC payment challenge when called without payment; a plain `curl` request does not complete payment.
 
-## Calculators
+## Calculators awaiting deployment
+
+Both calculators are available locally with `wrangler dev`. Their public routes return HTTP 404 pending Wrangler authentication and deployment.
 
 - `/mcp-token-calculator` analyzes pasted tools locally. It estimates tokens as compact UTF-8 array bytes divided by four, rounded up. Measured counts override the cost basis. The optional same-origin JSON POST to `/api/mcp-tools` sends only a public endpoint URL. The Worker checks public DNS and accepts HTTPS paths ending in /mcp with no query or fragment. It initializes, sends the initialized notification and requests the first tools page. Only JSON responses for MCP 2025-06-18 and 2025-03-26 are supported. No credentials, redirects, streaming or tool calls. The DNS and rate-limit caveats above apply.
 - `/make-vs-n8n-calculator` compares annual-billing Make plans with monthly self-hosting costs. Prices, source links and assumptions are in `src/calculators.js`. Refresh the verification date and math fixtures together when pricing changes.
