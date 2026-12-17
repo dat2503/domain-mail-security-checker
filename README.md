@@ -23,6 +23,8 @@ The check identifies duplicate SPF or DMARC records, common SPF `all` modes, DMA
 
 Use the [MTA-STS and TLS-RPT policy generator](https://dat2503.github.io/mta-sts-policy-generator/) to create an MTA-STS policy and a TLS reporting DNS record. [View the source on GitHub](https://github.com/dat2503/mta-sts-policy-generator).
 
+Open JSON or gzip-compressed reports in the free [TLS-RPT report reader](https://dat2503.github.io/tls-rpt-report-reader/) to review TLS failures in your browser without uploading the reports. [View the reader’s source on GitHub](https://github.com/dat2503/tls-rpt-report-reader).
+
 ## Website, Markdown and GitHub tools
 
 The GitHub page makes its interactive request directly from the visitor's browser to `https://api.github.com/repos/{owner}/{repo}`. GitHub currently allows this public cross-origin read (`Access-Control-Allow-Origin: *`), so visitors use their own network's unauthenticated quota instead of the Worker's shared egress quota. If the browser request fails at the network/CORS layer, the page tries the same-origin Worker API; if that backup is also rate-limited, it shows the error. A GitHub 403/429 rate-limit response is shown directly and is not retried through the shared server. The browser sends no site token and all returned fields render as text. CORS support, unauthenticated quota and access policy are controlled by GitHub and may change.
