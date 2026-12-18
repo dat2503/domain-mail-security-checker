@@ -1,6 +1,6 @@
 # Valoire Tools
 
-Four free tools are live on one Cloudflare Worker with no package dependencies or paid upstream service. Two [calculators](#calculators-awaiting-deployment) are implemented and awaiting deployment.
+Six free tools are live on one Cloudflare Worker with no package dependencies or paid upstream service. They include four tools with public APIs and two [calculators](#live-calculators).
 
 ## Live tools
 
@@ -21,6 +21,8 @@ The check identifies duplicate SPF or DMARC records, common SPF `all` modes, DMA
 
 ## Related mail tools
 
+After checking your DMARC record, open an XML or gzip report in the [DMARC aggregate report reader](https://dat2503.github.io/dmarc-report-reader/) to review sending IPs and authentication results in your browser. [View the DMARC reader source on GitHub](https://github.com/dat2503/dmarc-report-reader).
+
 Use the [MTA-STS and TLS-RPT policy generator](https://dat2503.github.io/mta-sts-policy-generator/) to create an MTA-STS policy and a TLS reporting DNS record. [View the source on GitHub](https://github.com/dat2503/mta-sts-policy-generator).
 
 Open JSON or gzip-compressed reports in the free [TLS-RPT report reader](https://dat2503.github.io/tls-rpt-report-reader/) to review TLS failures in your browser without uploading the reports. [View the reader’s source on GitHub](https://github.com/dat2503/tls-rpt-report-reader).
@@ -35,12 +37,10 @@ The Worker enables Cloudflare's [`global_fetch_strictly_public` flag](https://de
 
 Fetched text is placed into the UI with `textContent`; source HTML and GitHub descriptions are never injected as HTML. Results are not stored. Static pages list the matching paid x402 API and MCP configuration. The paid endpoints return HTTP 402 with a Base USDC payment challenge when called without payment; a plain `curl` request does not complete payment.
 
-## Calculators awaiting deployment
+## Live calculators
 
-Both calculators are available locally with `wrangler dev`. Their public routes return HTTP 404 pending Wrangler authentication and deployment.
-
-- `/mcp-token-calculator` analyzes pasted tools locally. It estimates tokens as compact UTF-8 array bytes divided by four, rounded up. Measured counts override the cost basis. The optional same-origin JSON POST to `/api/mcp-tools` sends only a public endpoint URL. The Worker checks public DNS and accepts HTTPS paths ending in /mcp with no query or fragment. It initializes, sends the initialized notification and requests the first tools page. Only JSON responses for MCP 2025-06-18 and 2025-03-26 are supported. No credentials, redirects, streaming or tool calls. The DNS and rate-limit caveats above apply.
-- `/make-vs-n8n-calculator` compares annual-billing Make plans with monthly self-hosting costs. Prices, source links and assumptions are in `src/calculators.js`. Refresh the verification date and math fixtures together when pricing changes.
+- The [MCP token calculator](https://tools.valoire.studio/mcp-token-calculator) analyzes pasted tools locally. It estimates tokens as compact UTF-8 array bytes divided by four, rounded up. Measured counts override the cost basis. The optional same-origin JSON POST to `/api/mcp-tools` sends only a public endpoint URL. The Worker checks public DNS and accepts HTTPS paths ending in /mcp with no query or fragment. It initializes, sends the initialized notification and requests the first tools page. Only JSON responses for MCP 2025-06-18 and 2025-03-26 are supported. No credentials, redirects, streaming or tool calls. The DNS and rate-limit caveats above apply.
+- The [Make vs n8n calculator](https://tools.valoire.studio/make-vs-n8n-calculator) compares annual-billing Make plans with monthly self-hosting costs. Prices, source links and assumptions are in `src/calculators.js`. Refresh the verification date and math fixtures together when pricing changes.
 
 ## Local development
 
