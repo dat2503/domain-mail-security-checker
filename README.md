@@ -39,6 +39,8 @@ Fetched text is placed into the UI with `textContent`; source HTML and GitHub de
 
 ## Live calculators
 
+The [synthetic Sheets MCP CRM demo](https://tools.valoire.studio/sheets-mcp-crm-demo) uses fictional contacts and browser memory only. It has no Sheets connection, network calls, or storage of entries. The proposed $29 kit is an interest test; expansion waits for two independent, genuine public install requests, not clicks.
+
 - The [MCP token calculator](https://tools.valoire.studio/mcp-token-calculator) analyzes pasted tools locally. It estimates tokens as compact UTF-8 array bytes divided by four, rounded up. Measured counts override the cost basis. The optional same-origin JSON POST to `/api/mcp-tools` sends only a public endpoint URL. The Worker checks public DNS and accepts HTTPS paths ending in /mcp with no query or fragment. It initializes, sends the initialized notification and requests the first tools page. Only JSON responses for MCP 2025-06-18 and 2025-03-26 are supported. No credentials, redirects, streaming or tool calls. The DNS and rate-limit caveats above apply.
 - The [Make vs n8n calculator](https://tools.valoire.studio/make-vs-n8n-calculator) compares annual-billing Make plans with monthly self-hosting costs. Prices, source links and assumptions are in `src/calculators.js`. Refresh the verification date and math fixtures together when pricing changes.
 

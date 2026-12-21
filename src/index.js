@@ -2,6 +2,7 @@ import { calculatorPage } from './calculators.js';
 import { discoverTools, DiscoveryError } from './discovery.js';
 import { readLimited, fetchPublicHtml, auditHtml, htmlToMarkdown, githubHealth } from './utilities.js';
 import { calculators, nav, toolPage, sitemap, llms } from './pages.js';
+import { crmPage } from './crm.js';
 
 const BASE = 'https://tools.valoire.studio';
 const DOH = 'https://cloudflare-dns.com/dns-query';
@@ -135,6 +136,7 @@ export default { async fetch(request) {
   if (url.pathname === '/sitemap.xml') return response(sitemap, 'application/xml; charset=utf-8');
   if (url.pathname === '/llms.txt') return response(llms, 'text/plain; charset=utf-8');
   if (url.pathname === '/') return response(html.replace('<span class="tag">Free public DNS utility</span>', nav).replace('<style>', '<style>header nav{display:flex;gap:12px;flex-wrap:wrap}header nav a{font-size:14px;font-weight:500}header .shell{flex-wrap:wrap}</style><style>'), 'text/html; charset=utf-8');
+  if (url.pathname === '/sheets-mcp-crm-demo') return response(crmPage(), 'text/html; charset=utf-8', 200, { 'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
   for (const [key, path] of Object.entries(calculators)) {
     if (url.pathname === path) return response(calculatorPage(key), 'text/html; charset=utf-8', 200, {
       'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

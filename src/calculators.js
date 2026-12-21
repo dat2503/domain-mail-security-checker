@@ -204,6 +204,7 @@ function mount(kind, plans, analyze, contextCost, compare, readNumber) {
 export function calculatorPage(kind) {
   const spec = kind === 'mcp' ? mcp : make;
   return pageStart({ ...spec, path: calculators[kind] }, style) +
+    (kind === 'mcp' ? '<section class="box"><h2>Try a synthetic CRM workflow</h2><p>Explore browser-only contact lookup and append with sample permissions and duplicate protection. <a href="/sheets-mcp-crm-demo">Open the synthetic Sheets MCP CRM demo</a>.</p></section>' : '') +
     `<section id="controls" class="box" aria-label="Calculator inputs">${spec.inputs}</section>
 <noscript>Enable JavaScript to calculate locally.</noscript>
 <section id="result" aria-live="polite" aria-label="Calculated estimates"></section>
